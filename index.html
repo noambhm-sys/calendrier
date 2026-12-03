@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Un petit mot par jour</title>
+<style>
+:root{--bg:#241636;--bg2:#2f1d47;--gold:#f3c46e;--rose:#eaa3b8;--paper:#fff6ec;--ink:#3a2548;--muted:#b9a6cf;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{color-scheme:dark;height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100%;background:radial-gradient(120% 80% at 50% 0%,var(--bg2),var(--bg));color:var(--paper);font-family:Georgia,'Times New Roman',serif}
+main{max-width:760px;margin:0 auto;padding:36px 18px 48px}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+.sub{margin:0 0 28px;color:var(--muted);max-width:46ch;line-height:1.5}
+#gate{max-width:380px;margin:12vh auto 0;text-align:center}
+#gate input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:10px;border:2px solid #5a4378;background:#31204a;color:var(--paper);text-align:center}
+#gate input:focus-visible,#gate button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#gate button{margin-top:14px;font:inherit;font-weight:700;background:var(--gold);color:#3a2548;border:0;border-radius:999px;padding:11px 26px;cursor:pointer}
+.err{min-height:1.4em;color:var(--rose);margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(6,1fr);gap:14px}}
+.door{aspect-ratio:3/4;border-radius:10px 10px 4px 4px;border:2px solid #5a4378;background:#31204a;color:var(--muted);font:700 22px Georgia,serif;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.door:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.door.ready{border-color:var(--gold);color:var(--gold);background:linear-gradient(#3b2658,#31204a);box-shadow:0 0 18px rgba(243,196,110,.35)}
+.door.ready:hover{transform:translateY(-3px)}
+.door.opened{background:linear-gradient(#ffd98a,#f3a96b);border-color:#ffd98a;color:#5a2f1a;box-shadow:0 0 22px rgba(255,200,120,.55)}
+.door.locked{cursor:not-allowed;opacity:.65}
+dialog{border:0;border-radius:16px;padding:0;background:transparent;max-width:min(92vw,420px);width:100%;color:var(--ink)}
+dialog::backdrop{background:rgba(20,10,32,.78)}
+.card{background:var(--paper);border-radius:16px;padding:30px 26px 24px;text-align:center;border-bottom:6px solid var(--rose)}
+.card .n{font-weight:700;font-size:15px;color:#8a5a78;margin:0 0 14px}
+.card p.note{font:italic 500 clamp(21px,5vw,26px)/1.35 Georgia,serif;margin:0 0 22px}
+.card button{font:700 15px Georgia,serif;background:var(--ink);color:var(--paper);border:0;border-radius:999px;padding:10px 22px;cursor:pointer}
+.card button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.msg{min-height:1.4em;margin:18px 0 0;color:var(--gold);font-size:15px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.door{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="gate">
+<h1>Pour toi</h1>
+<p class="sub" style="margin-inline:auto">Entre le mot de passe pour ouvrir ton calendrier.</p>
+<input id="pw" type="password" autocomplete="current-password" aria-label="Mot de passe">
+<br><button id="enter">Entrer</button>
+<p class="err" id="err" role="alert"></p>
+</section>
+<section id="cal" hidden>
+<h1>Vingt-quatre jours pour te dire que je t’aime</h1>
+<p class="sub">Une porte par jour, à ouvrir le jour venu. Chacune cache un petit mot rien que pour toi.</p>
+<div class="grid" id="grid"></div>
+<p class="msg" id="msg" role="status"></p>
+</section>
+</main>
+<dialog id="dlg" aria-label="Petit mot du jour">
+<div class="card">
+<p class="n" id="dn"></p>
+<p class="note" id="dt"></p>
+<button id="close">Fermer</button>
+</div>
+</dialog>
+<script>
+const SALT="5VVLu211yn5j7NMLL69Caw==",BLOB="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",TOPIC="avent-99d77c5a0dc0f34ba1";
+const preview=location.hash==='#apercu';
+const $=id=>document.getElementById(id);
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function ping(t){if(preview)return;try{fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:t}).catch(()=>{})}catch(e){}}
+async function decrypt(pw){
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(SALT),iterations:200000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ const d=b64(BLOB);
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12));
+ return JSON.parse(new TextDecoder().decode(pt));
+}
+let NOTES=[],seen={};
+try{seen=JSON.parse(localStorage.getItem('avent-ouvertes')||'{}')||{}}catch(e){seen={}}
+function unlocked(n){
+ if(preview)return true;
+ const d=new Date(),y=d.getFullYear();
+ if(y>2026)return true;
+ return y===2026&&d.getMonth()===11&&d.getDate()>=n;
+}
+function paint(){
+ const grid=$('grid');grid.innerHTML='';
+ NOTES.forEach((t,i)=>{
+  const n=i+1,ok=unlocked(n),b=document.createElement('button');
+  b.className='door '+(seen[n]?'opened':ok?'ready':'locked');
+  b.textContent=n;
+  b.setAttribute('aria-label','Porte '+n+(ok?'':' (pas encore ouverte)'));
+  b.onclick=()=>{
+   if(!ok){$('msg').textContent='Patience, cette porte s’ouvrira le '+n+' décembre.';return}
+   $('msg').textContent='';
+   $('dn').textContent='Le '+n+' décembre';
+   $('dt').textContent=t;
+   $('dlg').showModal();
+   if(!seen[n]){ping('Elle a ouvert la porte '+n);}
+   seen[n]=1;
+   try{localStorage.setItem('avent-ouvertes',JSON.stringify(seen))}catch(e){}
+   paint();
+  };
+  grid.appendChild(b);
+ });
+}
+async function tryLogin(pw,silent){
+ try{
+  NOTES=await decrypt(pw.trim());
+ }catch(e){
+  if(!silent)$('err').textContent='Ce n’est pas le bon mot de passe.';
+  return false;
+ }
+ try{localStorage.setItem('avent-mdp',pw.trim())}catch(e){}
+ $('gate').hidden=true;$('cal').hidden=false;
+ ping('Elle s’est connectée au calendrier');
+ paint();
+ return true;
+}
+$('enter').onclick=()=>tryLogin($('pw').value,false);
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')tryLogin($('pw').value,false)});
+$('close').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+try{const s=localStorage.getItem('avent-mdp');if(s)tryLogin(s,true)}catch(e){}
+</script>
+</body>
+</html>
